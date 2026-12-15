@@ -1,0 +1,87 @@
+AI Bell
+Copyright (c) 2026 caojm93
+
+AI Bell is an independent continuation of AI Usage by Burak Gon.
+Upstream: https://github.com/burakgon/ai-usage-menubar
+The original MIT license and third-party notices are preserved below and in LICENSE.
+
+AI Usage
+Copyright (c) 2026 Burak Gon
+
+This project adapts provider-contract research and selected implementation
+patterns from OpenUsage:
+
+  https://github.com/robinebers/openusage
+  tag v0.7.6
+  commit 5a2864f19a1c664f6a140ba06abad5596000af10
+  local language-server discovery from tag v0.7.16
+  provider updates through commit fdf7a234b76b6a71522880cc9ab5b38044471698
+  Antigravity quota host order and client identity from commits
+  ee9815937de6d52ae490f2d8de2412fadc26916d and
+  e1ffa5712d8aebcc310c598b8f6b7973ad724919
+
+The adapted areas include Claude Code, Codex, Cursor, Antigravity, GitHub
+Copilot, Devin, Grok, and Z.ai credential discovery, OAuth refresh and
+usage-request behavior, quota response mapping, usage-limit reset inventories,
+Antigravity language-server discovery, selected monochrome provider icon paths,
+the bounded subprocess runner, and private atomic credential-file replacement.
+
+OpenUsage license:
+
+MIT License
+
+Copyright (c) 2026 Robin Ebers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The monochrome Claude and Codex provider icon vector paths are adapted from
+CodexBar:
+
+  https://github.com/steipete/CodexBar
+
+CodexBar license:
+
+MIT License
+
+Copyright (c) 2026 Peter Steinberger
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Claude is a trademark of Anthropic PBC. OpenAI and Codex are trademarks of
+OpenAI, L.L.C. Cursor, Antigravity, GitHub Copilot, Devin, Grok, Kiro, Z.ai,
+GLM, Command Code, and Token Harbor are marks of their respective owners. The
+marks are used only to identify their respective services; no endorsement is
+implied. Command Code and Token Harbor are shown with generic symbols, not
+their marks.

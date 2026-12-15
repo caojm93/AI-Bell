@@ -1,0 +1,9 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+
+/AI-Bell.apk
+  Content-Type: application/vnd.android.package-archive
+  Content-Disposition: attachment; filename="AI-Bell.apk"
+  Cache-Control: no-cache

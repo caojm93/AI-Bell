@@ -1,0 +1,752 @@
+import AppKit
+import SwiftUI
+
+struct ProviderSectionView: View {
+    @Environment(\.appLanguage) private var appLanguage
+    let state: ProviderState
+    let isLocal: Bool
+    let displayMode: UsageDisplayMode
+    let now: Date?
+
+    init(
+        state: ProviderState,
+        isLocal: Bool = true,
+        displayMode: UsageDisplayMode = .used,
+        now: Date? = nil
+    ) {
+        self.state = state
+        self.isLocal = isLocal
+        self.displayMode = displayMode
+        self.now = now
+    }
+
+    var body: some View {
+        let _ = appLanguage
+        VStack(alignment: .leading, spacing: 0) {
+            providerHeader
+            if let snapshot = state.snapshot, snapshot.hasPanelContent {
+                if !snapshot.windows.isEmpty {
+                    QuotaGrid(
+                        windows: snapshot.windows,
+                        measuredAt: snapshot.fetchedAt,
+                        isStale: state.isStale,
+                        displayMode: displayMode,
+                        now: now
+                    )
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 6)
+                }
+                if let billingUsage = snapshot.billingUsage {
+                    BillingUsageRow(
+                        usage: billingUsage,
+                        displayMode: displayMode
+                    )
+                }
+                if let resets = snapshot.resets, resets.availableCount > 0 {
+                    ResetsRow(resets: resets, now: now)
+                }
+            } else if state.isRefreshing {
+                ProviderStatusRow(
+                    message: L10n.tr("Checking local login…"),
+                    showsProgress: true
+                )
+            } else if let failure = state.failure {
+                FailureRow(failure: failure)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 14)
+            } else {
+                ProviderStatusRow(
+                    message: L10n.tr("No quota data yet."),
+                    systemImage: "chart.bar.xaxis"
+                )
+            }
+
+            if state.isStale, let failure = state.failure {
+                Label(
+                    failure.localizedMessage,
+                    systemImage: "exclamationmark.triangle.fill"
+                )
+                .font(.caption2)
+                .foregroundStyle(UsagePalette.warning)
+                .fixedSize(horizontal: false, vertical: true)
+                .help(failure.localizedMessage)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 12)
+            }
+            if isLocal, state.provider == .antigravity, state.failure != nil {
+                AntigravityInstallGuide(isRefreshing: state.isRefreshing)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 10)
+            }
+        }
+        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+    }
+
+    private var providerHeader: some View {
+        HStack(spacing: 9) {
+            ProviderIcon(provider: state.provider, size: 18)
+                .foregroundStyle(.primary)
+                .frame(width: 18, height: 18)
+
+            Text(state.provider.displayName)
+                .font(.headline.weight(.semibold))
+
+            Spacer(minLength: 8)
+
+            if let plan = state.snapshot?.planName {
+                let displayPlan = L10n.localizePlanName(plan)
+                Text(displayPlan)
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .glassEffect(.clear, in: .capsule)
+                    .accessibilityLabel(L10n.format("Plan %@", displayPlan))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
+    }
+}
+
+struct BillingUsagePresentation: Equatable {
+    let title: String
+    let valueText: String
+    let accessibilityValue: String
+
+    init(
+        usage: BillingUsage,
+        displayMode: UsageDisplayMode,
+        locale: Locale = L10n.effectiveLanguage.resolvedLocale
+    ) {
+        let isChinese = L10n.isChinese
+        switch usage {
+        case let .boundedSpend(usedAmount, limitAmount, currencyCode):
+            let displayedAmount: Double
+            switch displayMode {
+            case .used:
+                displayedAmount = usedAmount
+            case .remaining:
+                displayedAmount = max(limitAmount - usedAmount, 0)
+            }
+            let displayed = Self.currency(
+                displayedAmount,
+                code: currencyCode,
+                locale: locale
+            )
+            let limit = Self.currency(
+                limitAmount,
+                code: currencyCode,
+                locale: locale
+            )
+            title = L10n.tr("Extra usage")
+            if isChinese {
+                let prefix = displayMode == .used ? "已消费" : "剩余"
+                valueText = "\(prefix) \(displayed) / \(limit)"
+                accessibilityValue = "\(prefix) \(displayed)，每月限额 \(limit)"
+            } else {
+                let suffix = displayMode == .used ? "spent" : "left"
+                valueText = "\(displayed) / \(limit) \(suffix)"
+                accessibilityValue = "\(displayed) \(suffix), \(limit) monthly limit"
+            }
+
+        case let .unboundedSpend(usedAmount, currencyCode):
+            let used = Self.currency(
+                usedAmount,
+                code: currencyCode,
+                locale: locale
+            )
+            title = L10n.tr("Extra usage")
+            if isChinese {
+                valueText = "已消费 \(used)"
+                accessibilityValue = "已消费 \(used)，无每月限额"
+            } else {
+                valueText = "\(used) spent"
+                accessibilityValue = "\(used) spent, no monthly limit"
+            }
+
+        case let .flexCreditBalance(remainingCredits, usdValue):
+            let value = Self.currency(
+                usdValue,
+                code: "USD",
+                locale: locale
+            )
+            let credits = Self.integer(remainingCredits, locale: locale)
+            title = L10n.tr("Credits")
+            if isChinese {
+                valueText = "\(value) · 剩余 \(credits) 积分"
+                accessibilityValue = "剩余 \(credits) Codex 积分，价值 \(value)"
+            } else {
+                valueText = "\(value) · \(credits) credits left"
+                accessibilityValue =
+                    "\(credits) Codex credits remaining, worth \(value)"
+            }
+        }
+    }
+
+    private static let formatterCache = BillingFormatterCache()
+
+    private static func currency(
+        _ amount: Double,
+        code: String,
+        locale: Locale
+    ) -> String {
+        formatterCache.currency(amount, code: code, locale: locale) ?? "\(amount)"
+    }
+
+    private static func integer(_ value: Int, locale: Locale) -> String {
+        formatterCache.integer(value, locale: locale) ?? "\(value)"
+    }
+}
+
+private final class BillingFormatterCache: @unchecked Sendable {
+    private struct CurrencyKey: Hashable {
+        let localeIdentifier: String
+        let currencyCode: String
+    }
+
+    private let lock = NSLock()
+    private var currencyFormatters: [CurrencyKey: NumberFormatter] = [:]
+    private var integerFormatters: [String: NumberFormatter] = [:]
+
+    func currency(_ amount: Double, code: String, locale: Locale) -> String? {
+        let key = CurrencyKey(
+            localeIdentifier: locale.identifier,
+            currencyCode: code
+        )
+        lock.lock()
+        defer { lock.unlock() }
+        let formatter: NumberFormatter
+        if let cached = currencyFormatters[key] {
+            formatter = cached
+        } else {
+            let created = NumberFormatter()
+            created.locale = locale
+            created.numberStyle = .currency
+            created.currencyCode = code
+            created.minimumFractionDigits = 2
+            created.maximumFractionDigits = 2
+            currencyFormatters[key] = created
+            formatter = created
+        }
+        return formatter.string(from: NSNumber(value: amount))
+    }
+
+    func integer(_ value: Int, locale: Locale) -> String? {
+        let key = locale.identifier
+        lock.lock()
+        defer { lock.unlock() }
+        let formatter: NumberFormatter
+        if let cached = integerFormatters[key] {
+            formatter = cached
+        } else {
+            let created = NumberFormatter()
+            created.locale = locale
+            created.numberStyle = .decimal
+            created.maximumFractionDigits = 0
+            integerFormatters[key] = created
+            formatter = created
+        }
+        return formatter.string(from: NSNumber(value: value))
+    }
+}
+
+private struct BillingUsageRow: View {
+    @Environment(\.locale) private var locale
+    let usage: BillingUsage
+    let displayMode: UsageDisplayMode
+
+    var body: some View {
+        let presentation = BillingUsagePresentation(
+            usage: usage,
+            displayMode: displayMode,
+            locale: locale
+        )
+
+        HStack(spacing: 7) {
+            Image(systemName: "creditcard")
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.tertiary)
+                .frame(width: 14, height: 14)
+
+            Text(presentation.title)
+                .foregroundStyle(.secondary)
+
+            Spacer(minLength: 8)
+
+            Text(presentation.valueText)
+                .monospacedDigit()
+                .fontWeight(.medium)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .font(.caption)
+        .frame(maxWidth: .infinity, minHeight: 24)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 8)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(presentation.title)
+        .accessibilityValue(presentation.accessibilityValue)
+    }
+}
+
+enum CompactCountdown {
+    /// Omit zero units, but show at least one minute while time remains.
+    static func text(until date: Date, from now: Date) -> String? {
+        guard date > now else { return nil }
+        let remaining = Int(date.timeIntervalSince(now))
+
+        let days = remaining / 86_400
+        let hours = (remaining % 86_400) / 3_600
+        let minutes = (remaining % 3_600) / 60
+        if days > 0 {
+            return hours > 0 ? "\(days)d \(hours)h" : "\(days)d"
+        }
+        if hours > 0 {
+            return minutes > 0 ? "\(hours)h \(minutes)m" : "\(hours)h"
+        }
+        return "\(max(1, minutes))m"
+    }
+}
+
+/// The tile's reset line, with when a session runs out at its current pace
+/// when that comes first.
+struct QuotaTimingPresentation: Equatable {
+    let isAtRisk: Bool
+    let text: String?
+    let compactText: String?
+    let accessibilityText: String?
+
+    init(window: QuotaWindow, measuredAt: Date, now: Date, isStale: Bool = false) {
+        guard let reset = window.resetsAt else {
+            isAtRisk = false
+            text = nil
+            compactText = nil
+            accessibilityText = nil
+            return
+        }
+        let isChinese = L10n.isChinese
+        let resetCountdown = CompactCountdown.text(until: reset, from: now)
+        let resetText: String
+        if isStale && now >= reset {
+            resetText = L10n.tr("Waiting for usage")
+        } else if isChinese {
+            resetText = resetCountdown.map { "\($0)后重置" } ?? L10n.tr("Resetting")
+        } else {
+            resetText = resetCountdown.map { "Reset \($0)" } ?? "Resetting"
+        }
+        guard !isStale, now < reset,
+              let exhaustion = window.projectedExhaustion(measuredAt: measuredAt) else {
+            isAtRisk = false
+            text = resetText
+            compactText = resetText
+            accessibilityText = resetText
+            return
+        }
+        let countdown = CompactCountdown.text(until: exhaustion, from: now)
+        isAtRisk = true
+        if isChinese {
+            let forecastText = countdown.map { "预计\($0)耗尽" } ?? "即将耗尽"
+            let spokenForecast = countdown.map { "按当前速度将在 \($0) 后耗尽" }
+                ?? "按当前速度即将耗尽"
+            compactText = forecastText
+            text = "\(forecastText) · \(resetText)"
+            accessibilityText = "\(spokenForecast)，\(resetText)"
+        } else {
+            // "Out" reads the same whether the tile shows what is used or what
+            // is left, and is short enough to keep the reset beside it.
+            let forecastText = "Out \(countdown ?? "soon")"
+            let spokenForecast = countdown.map { "runs out in \($0)" }
+                ?? "runs out soon"
+            compactText = forecastText
+            text = "\(forecastText) · \(resetText)"
+            accessibilityText = "\(spokenForecast) at this pace, \(resetText)"
+        }
+    }
+}
+
+struct ResetsPresentation: Equatable {
+    static let expiringSoonInterval: TimeInterval = 24 * 60 * 60
+
+    let valueText: String
+    let expiryText: String?
+    let isExpiringSoon: Bool
+    let helpText: String
+    let accessibilityValue: String
+
+    init(
+        resets: UsageResets,
+        now: Date,
+        locale: Locale = L10n.effectiveLanguage.resolvedLocale,
+        timeZone: TimeZone = .current
+    ) {
+        let isChinese = L10n.isChinese
+        let active = resets.active(at: now)
+        valueText = isChinese
+            ? "\(active.availableCount) 次可用"
+            : "\(active.availableCount) available"
+
+        if let next = active.nextExpiration,
+           let countdown = CompactCountdown.text(until: next, from: now) {
+            expiryText = isChinese
+                ? "下次将于 \(countdown) 后过期"
+                : "next expires in \(countdown)"
+            isExpiringSoon = next.timeIntervalSince(now) <= Self.expiringSoonInterval
+        } else {
+            expiryText = nil
+            isExpiringSoon = false
+        }
+
+        var style = Date.FormatStyle(date: .abbreviated, time: .shortened)
+        style.locale = locale
+        style.timeZone = timeZone
+        var details = active.expirations.map { date in
+            isChinese
+                ? "过期时间：\(date.formatted(style))"
+                : "Expires \(date.formatted(style))"
+        }
+        let unknown = active.availableCount - active.expirations.count
+        if unknown > 0 {
+            if isChinese {
+                details.append("另有 \(unknown) 次重置未提供过期时间")
+            } else {
+                details.append(
+                    unknown == 1
+                        ? "1 reset without a known expiration"
+                        : "\(unknown) resets without a known expiration"
+                )
+            }
+        }
+        helpText = ([L10n.tr("Banked usage-limit resets. Redeem them in the provider's app.")]
+            + details).joined(separator: "\n")
+        let separator = isChinese ? "，" : ", "
+        accessibilityValue = ([valueText] + details).joined(separator: separator)
+    }
+}
+
+private struct ResetsRow: View {
+    @Environment(\.locale) private var locale
+    let resets: UsageResets
+    let now: Date?
+
+    var body: some View {
+        let presentation = ResetsPresentation(
+            resets: resets,
+            now: now ?? Date(),
+            locale: locale
+        )
+
+        HStack(spacing: 7) {
+            Image(systemName: "arrow.counterclockwise")
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.tertiary)
+                .frame(width: 14, height: 14)
+
+            Text(L10n.tr("Resets"))
+                .foregroundStyle(.secondary)
+
+            Spacer(minLength: 8)
+
+            HStack(spacing: 4) {
+                Text(presentation.valueText)
+                    .fontWeight(.medium)
+                if let expiry = presentation.expiryText {
+                    Text("·")
+                        .foregroundStyle(.tertiary)
+                    Text(expiry)
+                        .foregroundStyle(
+                            presentation.isExpiringSoon
+                                ? AnyShapeStyle(UsagePalette.warning)
+                                : AnyShapeStyle(.secondary)
+                        )
+                }
+            }
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+        }
+        .font(.caption)
+        .frame(maxWidth: .infinity, minHeight: 24)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 8)
+        .contentShape(Rectangle())
+        .help(presentation.helpText)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.tr("Usage limit resets"))
+        .accessibilityValue(presentation.accessibilityValue)
+    }
+}
+
+private struct QuotaGrid: View {
+    let windows: [QuotaWindow]
+    let measuredAt: Date
+    let isStale: Bool
+    let displayMode: UsageDisplayMode
+    let now: Date?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, row in
+                HStack(spacing: 0) {
+                    ForEach(Array(row.enumerated()), id: \.element.id) { columnIndex, window in
+                        QuotaTile(
+                            window: window,
+                            measuredAt: measuredAt,
+                            isStale: isStale,
+                            displayMode: displayMode,
+                            now: now
+                        )
+
+                        if columnIndex == 0, row.count == 2 {
+                            Color(nsColor: .separatorColor)
+                                .opacity(0.42)
+                                .frame(width: 0.5, height: 48)
+                        }
+                    }
+                }
+
+                if rowIndex < rows.count - 1 {
+                    Color(nsColor: .separatorColor)
+                        .opacity(0.42)
+                        .frame(height: 0.5)
+                        .padding(.horizontal, 6)
+                }
+            }
+        }
+    }
+
+    private var rows: [[QuotaWindow]] {
+        stride(from: 0, to: windows.count, by: 2).map { index in
+            Array(windows[index..<min(index + 2, windows.count)])
+        }
+    }
+}
+
+private struct QuotaTile: View {
+    @Environment(\.appLanguage) private var appLanguage
+    let window: QuotaWindow
+    let measuredAt: Date
+    let isStale: Bool
+    let displayMode: UsageDisplayMode
+    let now: Date?
+
+    var body: some View {
+        let _ = appLanguage
+        let timing = QuotaTimingPresentation(
+            window: window,
+            measuredAt: measuredAt,
+            now: now ?? Date(),
+            isStale: isStale
+        )
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(window.kind.title)
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text(percentText)
+                        .font(.title3.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(valueTint)
+                    Text(displayMode.valueSuffix)
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            }
+
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(.primary.opacity(0.1))
+                    Capsule()
+                        .fill(progressTint)
+                        .frame(
+                            width: geometry.size.width *
+                                displayMode.renderedFraction(
+                                    from: window.usedPercent
+                                )
+                        )
+                }
+            }
+            .frame(height: 4)
+            .accessibilityHidden(true)
+
+            if let text = timing.text, let compactText = timing.compactText {
+                HStack(spacing: 5) {
+                    if timing.isAtRisk {
+                        Image(systemName: "hourglass")
+                            .foregroundStyle(UsagePalette.warning)
+                    } else {
+                        Image(systemName: "clock")
+                            .foregroundStyle(.tertiary)
+                    }
+                    ViewThatFits(in: .horizontal) {
+                        Text(text)
+                        Text(compactText)
+                    }
+                    .foregroundStyle(.secondary)
+                }
+                .font(.caption2)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .topLeading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(window.kind.title)
+        .accessibilityValue(accessibilityValue(timing))
+    }
+
+    private var percentText: String {
+        let value = displayMode.displayedPercent(from: window.usedPercent)
+        if value.rounded() == value {
+            return "\(Int(value))%"
+        }
+        return "\(value.formatted(.number.precision(.fractionLength(1))))%"
+    }
+
+    private var valueTint: Color {
+        switch window.usedPercent {
+        case 85...: UsagePalette.critical
+        case 60..<85: UsagePalette.warning
+        default: Color(nsColor: .labelColor)
+        }
+    }
+
+    private var progressTint: Color {
+        switch window.usedPercent {
+        case 85...: UsagePalette.critical
+        case 60..<85: UsagePalette.warning
+        default: UsagePalette.normalUsage
+        }
+    }
+
+    private func accessibilityValue(_ timing: QuotaTimingPresentation) -> String {
+        let isChinese = L10n.isChinese
+        let usage = isChinese
+            ? "\(displayMode.valueSuffix) \(percentText)"
+            : "\(percentText) \(displayMode.valueSuffix)"
+        guard let timingText = timing.accessibilityText else {
+            return usage
+        }
+        return isChinese
+            ? "\(usage)，\(timingText)"
+            : "\(usage), \(timingText)"
+    }
+}
+
+private struct ProviderStatusRow: View {
+    let message: String
+    var systemImage: String?
+    var showsProgress = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if showsProgress {
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(width: 14, height: 14)
+            } else if let systemImage {
+                Image(systemName: systemImage)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.tertiary)
+                    .frame(width: 14, height: 14)
+            }
+
+            Text(message)
+                .foregroundStyle(.secondary)
+        }
+        .font(.caption)
+        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 10)
+    }
+}
+
+private struct FailureRow: View {
+    let failure: ProviderFailure
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: symbol)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(failureTint)
+                .frame(width: 14, height: 14)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(failure.localizedMessage)
+                    .foregroundStyle(failureTint)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let retryAt = failure.retryAt {
+                    HStack(spacing: 3) {
+                        Text(L10n.tr("Retry"))
+                        Text(retryAt, style: .relative)
+                    }
+                    .foregroundStyle(.tertiary)
+                }
+            }
+        }
+        .font(.caption)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var failureTint: Color {
+        failure.kind == .authentication
+            ? Color(nsColor: .secondaryLabelColor)
+            : UsagePalette.warning
+    }
+
+    private var symbol: String {
+        switch failure.kind {
+        case .authentication:
+            "person.crop.circle.badge.exclamationmark"
+        case .rateLimited:
+            "hourglass"
+        case .transient, .invalidResponse, .storage:
+            "exclamationmark.triangle"
+        }
+    }
+}
+
+struct AntigravityInstallGuide: View {
+    @Environment(\.appLanguage) private var appLanguage
+    let isRefreshing: Bool
+    var retry: (() -> Void)?
+    @State private var missing = false
+
+    var body: some View {
+        let _ = appLanguage
+        VStack(alignment: .leading, spacing: 4) {
+            if missing {
+                Text(L10n.tr("To refresh with the desktop app closed, install the CLI, then run `agy` in Terminal to sign in."))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Link(destination: AntigravityCLI.guideURL) {
+                        Label(L10n.tr("Install Antigravity CLI"), systemImage: "arrow.up.right.square")
+                    }
+                    if let retry {
+                        Button(L10n.tr("Check again"), action: retry)
+                            .disabled(isRefreshing)
+                    }
+                }
+                .buttonStyle(UsageButtonStyle(.compact))
+            }
+        }
+        .font(.caption)
+        .task(id: isRefreshing) {
+            guard !isRefreshing else { return }
+            let absent = await Task.detached(priority: .utility) {
+                AntigravityCLI.executable() == nil
+            }.value
+            if !Task.isCancelled { missing = absent }
+        }
+    }
+}

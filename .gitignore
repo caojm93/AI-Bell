@@ -1,0 +1,7 @@
+.DS_Store
+DerivedData*/
+dist/
+build/
+*.xcuserstate
+xcuserdata/
+design-qa.md

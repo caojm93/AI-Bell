@@ -1,0 +1,30 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/panel"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/panel" android:paddingHorizontal="16dp" android:paddingVertical="5dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="36dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:text="AI Bell" android:textStyle="bold" android:textColor="#FFFFFF" android:textSize="16sp"/>
+        <TextView android:id="@+id/next" android:layout_width="56dp" android:layout_height="match_parent" android:gravity="center" android:text="切换" android:textColor="#FFCF77" android:textSize="13sp"/>
+        <TextView android:id="@+id/refresh" android:layout_width="48dp" android:layout_height="match_parent" android:gravity="center" android:text="刷新" android:textColor="#FFCF77" android:textSize="13sp"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical">
+        <LinearLayout android:id="@+id/firstBox" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:orientation="vertical" android:paddingEnd="10dp">
+            <TextView android:id="@+id/first" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="#FFFFFF" android:textSize="16sp" android:maxLines="2" android:ellipsize="end"/>
+            <ProgressBar android:id="@+id/firstMeter" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent" android:layout_height="10dp" android:layout_marginTop="3dp"
+                android:progressTint="#8AC4FF" android:progressBackgroundTint="#385279"
+                android:visibility="gone" android:max="100"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/secondBox" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:orientation="vertical" android:paddingEnd="10dp">
+            <TextView android:id="@+id/second" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="#FFFFFF" android:textSize="16sp" android:maxLines="2" android:ellipsize="end"/>
+            <ProgressBar android:id="@+id/secondMeter" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent" android:layout_height="10dp" android:layout_marginTop="3dp"
+                android:progressTint="#8AC4FF" android:progressBackgroundTint="#385279"
+                android:visibility="gone" android:max="100"/>
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/time" android:layout_width="match_parent" android:layout_height="26dp" android:gravity="center_vertical" android:maxLines="1" android:ellipsize="end" android:text="点按查看详情" android:textColor="#C0D4F5" android:textSize="12sp"/>
+</LinearLayout>

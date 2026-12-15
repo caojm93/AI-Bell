@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fc">
+  <meta name="color-scheme" content="light dark">
+  <title>AI Bell · 云同步</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img src="/icon-192.png" width="36" height="36" alt=""><strong>AI Bell</strong></div>
+    <div id="account-bar" class="account" hidden>
+      <span id="account"></span>
+      <button id="logout" class="quiet">退出</button>
+    </div>
+  </header>
+  <main>
+    <p id="status" class="status" role="status" hidden></p>
+    <section id="login" class="card login" hidden>
+      <h1>随时查看 AI 额度</h1>
+      <p class="muted">Mac 和手机登录同一账号，就能同步剩余额度和重置时间。</p>
+      <div class="segmented" role="group" aria-label="账号操作">
+        <button type="button" id="sign-in" aria-pressed="true">登录</button>
+        <button type="button" id="sign-up" aria-pressed="false">注册新账号</button>
+      </div>
+      <form id="login-form" method="post">
+        <label>账号<input name="account" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+          <span id="account-help" hidden>3–32 位，用英文字母或数字开头，也可包含下划线和短横线。</span>
+        </label>
+        <label>密码<input name="password" type="password" autocomplete="current-password" required></label>
+        <label id="confirm-password" hidden>确认密码<input name="confirmation" type="password" autocomplete="new-password" disabled></label>
+        <span id="login-error" class="warning" role="alert" hidden></span>
+        <button id="login-submit" class="primary" type="submit">登录</button>
+        <small id="login-note">仅同步额度和设备状态，AI 工具的登录凭据留在 Mac 上。</small>
+      </form>
+    </section>
+    <div id="dashboard" hidden>
+      <div class="heading">
+        <div><h1>我的额度</h1><p id="summary" class="muted"></p></div>
+        <div class="heading-actions">
+          <div class="segmented" role="group" aria-label="用量显示方式">
+            <button type="button" data-display-mode="remaining" aria-pressed="true">剩余</button>
+            <button type="button" data-display-mode="used" aria-pressed="false">已用</button>
+          </div>
+          <button id="refresh" class="quiet">刷新</button>
+          <a id="mobile-link" href="#mobile">手机版</a>
+        </div>
+      </div>
+      <section id="start-sync" class="card compact" hidden>
+        <h2>在 Mac 上开启同步</h2>
+        <p>在 Mac 菜单栏打开 AI Bell，进入「设置」→「云同步」，登录账号 <strong id="sync-account"></strong>。保持 AI Bell 运行，额度会自动更新到这里。</p>
+      </section>
+      <section id="pair" class="card compact" hidden>
+        <h2>旧版 Mac 设备授权</h2>
+        <form id="pair-form" class="inline">
+          <label class="grow">设备配对码<input name="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+          <button type="submit" class="quiet">查找设备</button>
+        </form>
+        <div id="pair-confirm" class="inline confirm" hidden>
+          <span id="pair-detail" class="grow"></span>
+          <button id="approve" class="primary">确认配对</button>
+          <button id="cancel-pair" class="quiet">取消</button>
+        </div>
+      </section>
+      <div id="devices" class="devices"></div>
+      <div class="columns">
+        <section id="notifications" class="card compact">
+          <h2>这台设备的通知</h2>
+          <p class="muted" id="push-status"></p>
+          <div class="inline">
+            <button id="push-on" class="primary" hidden>开启通知</button>
+            <button id="push-test" class="quiet" hidden>发送测试提醒</button>
+            <button id="push-off" class="quiet" hidden>关闭通知</button>
+          </div>
+        </section>
+        <section class="card compact">
+          <h2>提醒记录</h2>
+          <div id="alerts"></div>
+        </section>
+      </div>
+      <details id="settings" class="card compact">
+        <summary>提醒设置</summary>
+        <form id="rule-form">
+          <label>用哪台 Mac 的额度提醒我<select name="monitorDeviceId"></select></label>
+          <label class="check"><input name="highEnabled" type="checkbox">周额度用得太快或快用完时提醒我</label>
+          <label class="check"><input name="lowEnabled" type="checkbox">周额度快重置、剩余较多时提醒我</label>
+          <label class="check"><input name="healthEnabled" type="checkbox">Mac 离线或需要重新登录时提醒我</label>
+          <details class="rule-details">
+            <summary>调整提醒比例和时间</summary>
+            <div class="form-grid">
+              <label>用量偏高（已用 %）<input name="highUsed" type="number" min="1" max="100" required></label>
+              <label>快用完了（已用 %）<input name="criticalUsed" type="number" min="1" max="100" required></label>
+              <label>用量超过时间进度（百分点）<input name="highLead" type="number" min="1" max="100" required></label>
+              <label>倒数第 2 天已用低于（%）<input name="low48" type="number" min="0" max="100" required></label>
+              <label>最后 1 天已用低于（%）<input name="low24" type="number" min="0" max="100" required></label>
+              <label>时区<input name="timeZone" type="text" list="time-zones" required></label>
+              <datalist id="time-zones"></datalist>
+            </div>
+            <label class="check"><input name="quietHours" type="checkbox">剩余较多时仅在 09:30–21:30 提醒</label>
+          </details>
+          <button type="submit" class="primary">保存设置</button>
+        </form>
+      </details>
+    </div>
+    <aside id="mobile" aria-label="在手机上使用" hidden>
+      <section id="android-guide">
+        <h2>安卓 · 桌面查看额度</h2>
+        <p>安装后登录同一账号，点「桌面小组件」→「添加到桌面」。也可以长按桌面空白处添加。</p>
+        <a class="download" href="/AI-Bell.apk" download>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/></svg>
+          下载安卓版
+        </a>
+      </section>
+      <section id="ios-guide">
+        <h2>iPhone · 用网页版接收通知</h2>
+        <ol>
+          <li>用 Safari 打开本页，轻点「分享」。</li>
+          <li>选择「添加到主屏幕」，再点「添加」。</li>
+          <li>从主屏幕打开 AI Bell，登录同一账号，点「开启通知」并允许。</li>
+        </ol>
+        <small>需要 iOS 或 iPadOS 16.4 及以上版本。</small>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

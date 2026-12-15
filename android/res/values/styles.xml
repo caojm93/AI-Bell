@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">#F4F7FC</item>
+        <item name="android:colorAccent">#185ACF</item>
+    </style>
+    <string name="description">显示 Mac 上的剩余额度和更新时间，可切换工具或手动刷新。</string>
+</resources>
