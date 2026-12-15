@@ -18,35 +18,34 @@ struct SettingsView: View {
 
     var body: some View {
         let _ = appLanguage
-        GlassEffectContainer(spacing: 10) {
-            VStack(alignment: .leading, spacing: 11) {
-                header
-                if let cloudSync {
-                    Button(action: openCloudSync) {
-                        HStack(spacing: 8) {
-                            Label(L10n.tr("Cloud Sync"), systemImage: "icloud")
-                                .font(.subheadline.weight(.semibold))
-                            Spacer(minLength: 0)
-                            Text(cloudSync.connection?.account ?? L10n.tr("Sign in or register to see usage on your phone"))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                            Image(systemName: "chevron.right")
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(.vertical, 9)
-                        .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 11) {
+            header
+            if let cloudSync {
+                Button(action: openCloudSync) {
+                    HStack(spacing: 8) {
+                        Label(L10n.tr("Cloud Sync"), systemImage: "icloud")
+                            .font(.subheadline.weight(.semibold))
+                        Spacer(minLength: 0)
+                        Text(cloudSync.connection?.account ?? L10n.tr("Sign in or register to see usage on your phone"))
+                            .font(.subheadline)
+                            .foregroundStyle(UsagePalette.muted)
+                            .lineLimit(1)
+                        Image(systemName: "chevron.right")
+                            .foregroundStyle(UsagePalette.muted)
                     }
-                    .buttonStyle(UsageButtonStyle(.secondary))
+                    .padding(.vertical, 9)
+                    .contentShape(Rectangle())
                 }
-                providersSection
-                generalSection
-                footer
+                .buttonStyle(UsageButtonStyle(.secondary))
             }
+            providersSection
+            generalSection
+            footer
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
         .frame(width: MenuBarPanelRoute.settings.width, alignment: .top)
+        .usagePanelStyle()
         .onAppear {
             store.setTrackedProviders(preferences.trackedProviderIDs)
             store.setRefreshInterval(preferences.refreshInterval)
@@ -109,7 +108,7 @@ struct SettingsView: View {
             providerRows
                 .padding(.horizontal, 12)
                 .padding(.vertical, 3)
-                .glassEffect(.regular, in: .rect(cornerRadius: 14))
+                .usageCard(cornerRadius: 14)
         }
     }
 
@@ -129,7 +128,7 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             ProviderSettingsHeader()
 
-            Divider()
+            UsageDivider()
 
             if let maxProviderRowsHeight, measuredRowsHeight > maxProviderRowsHeight {
                 ScrollView {
@@ -225,7 +224,7 @@ struct SettingsView: View {
                 )
 
                 if descriptor.id != descriptors.last?.id {
-                    Divider()
+                    UsageDivider()
                 }
             }
         }
@@ -267,7 +266,7 @@ struct SettingsView: View {
                     )
                 }
 
-                Divider()
+                UsageDivider()
 
                 generalRow(
                     title: L10n.tr("Refresh"),
@@ -291,7 +290,7 @@ struct SettingsView: View {
                     }
                 }
 
-                Divider()
+                UsageDivider()
 
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -299,7 +298,7 @@ struct SettingsView: View {
                             Image(systemName: "power.circle")
                                 .font(.system(size: 13, weight: .medium))
                                 .symbolRenderingMode(.hierarchical)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(UsagePalette.muted)
                                 .frame(width: 16)
 
                             Text(L10n.tr("Launch at Login"))
@@ -309,12 +308,12 @@ struct SettingsView: View {
                         if launchAtLogin.requiresApproval {
                             Text(L10n.tr("Approval needed in System Settings"))
                                 .font(.caption2)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(UsagePalette.warning)
                                 .padding(.leading, 23)
                         } else if let error = launchAtLogin.errorMessage {
                             Text(error)
                                 .font(.caption2)
-                                .foregroundStyle(.red)
+                                .foregroundStyle(UsagePalette.warning)
                                 .padding(.leading, 23)
                         }
                     }
@@ -332,7 +331,7 @@ struct SettingsView: View {
                     .toggleStyle(.switch)
                     .controlSize(.small)
 
-                    Divider().frame(height: 16)
+                    UsageDivider().frame(height: 16)
 
                     Label(L10n.tr("Automatically check for updates"), systemImage: "arrow.down.circle")
                         .font(.subheadline)
@@ -349,7 +348,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 3)
-            .glassEffect(.regular, in: .rect(cornerRadius: 14))
+            .usageCard(cornerRadius: 14)
         }
     }
 
@@ -363,7 +362,7 @@ struct SettingsView: View {
                 Image(systemName: systemImage)
                     .font(.system(size: 13, weight: .medium))
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UsagePalette.muted)
                     .frame(width: 16)
 
                 Text(title)
@@ -397,11 +396,11 @@ struct SettingsView: View {
 
             Text("AI Bell \(AppVersion.displayText)")
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(UsagePalette.muted)
                 .monospacedDigit()
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
-                .background(.primary.opacity(0.05), in: Capsule())
+                .background(UsagePalette.surfaceSoft, in: Capsule())
                 .help(AppVersion.detailedText)
 
             Spacer()
@@ -430,7 +429,7 @@ struct SettingsView: View {
             if let detail, !detail.isEmpty {
                 Text(detail)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UsagePalette.muted)
             }
             Spacer()
         }
@@ -469,11 +468,11 @@ private struct PillMenuContainer<MenuContent: View>: View {
                 if let leadingSystemImage {
                     Image(systemName: leadingSystemImage)
                         .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(UsagePalette.muted)
                 }
                 Text(title)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(UsagePalette.ink)
             }
         }
         .menuStyle(.borderlessButton)
@@ -523,7 +522,7 @@ private struct ProviderSettingsHeader: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(.caption.weight(.medium))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(UsagePalette.muted)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 5)
     }
@@ -567,7 +566,7 @@ private struct ProviderSettingsRow: View {
                     } else {
                         Label(L10n.tr("Off"), systemImage: "pause.circle")
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(UsagePalette.muted)
                     }
                 }
             }
@@ -611,7 +610,7 @@ private struct ProviderSettingsRow: View {
                         )
                 )
 
-                Divider()
+                UsageDivider()
                     .frame(height: 18)
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -628,7 +627,7 @@ private struct ProviderSettingsRow: View {
         }
         .padding(.vertical, 3)
         .background(
-            isDragging ? Color.accentColor.opacity(0.12) : .clear,
+            isDragging ? UsagePalette.surfaceSoft : .clear,
             in: .rect(cornerRadius: 8)
         )
         .onGeometryChange(for: CGRect.self) {
@@ -642,11 +641,11 @@ private struct ProviderSettingsRow: View {
     private var dragHandle: some View {
         Image(systemName: "line.3.horizontal")
             .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(isHandleHovered || isDragging ? .primary : .tertiary)
+            .foregroundStyle(isHandleHovered || isDragging ? UsagePalette.accent : UsagePalette.muted)
             .frame(width: 22, height: 26)
             .background(
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(.primary.opacity(isHandleHovered ? 0.06 : 0))
+                    .fill(isHandleHovered ? UsagePalette.surfaceSoft : .clear)
             )
             .contentShape(Rectangle())
             .onHover { isHandleHovered = $0 }
@@ -680,7 +679,7 @@ private struct ProviderSettingsRow: View {
             } else {
                 Text(emptyMetricsMessage)
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(UsagePalette.muted)
             }
         } else {
             WrappingHStack(spacing: 6, lineSpacing: 5) {
@@ -797,7 +796,7 @@ private struct GeminiSessionControls: View {
             if let feedbackText {
                 Text(feedbackText)
                     .font(.caption2)
-                    .foregroundStyle(feedbackIsError ? .orange : .green)
+                    .foregroundStyle(feedbackIsError ? UsagePalette.warning : UsagePalette.accent)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -834,7 +833,7 @@ private struct GeminiSessionControls: View {
             }
 
             if GeminiAuthStore().loadSavedSession() != nil {
-                Divider()
+                UsageDivider()
                 Button(role: .destructive) {
                     GeminiAuthStore().clearSavedSession()
                     onSessionUpdated()
@@ -848,7 +847,7 @@ private struct GeminiSessionControls: View {
         } label: {
             Image(systemName: "key")
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(UsagePalette.muted)
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
@@ -1043,14 +1042,14 @@ private struct ProviderStatusPresentation {
         guard let state else {
             text = L10n.tr("Checking…")
             systemImage = "clock"
-            color = .secondary
+            color = UsagePalette.muted
             return
         }
 
         if state.isToolInstalled == false {
             text = L10n.tr("Not installed")
             systemImage = "minus.circle"
-            color = .secondary
+            color = UsagePalette.muted
             return
         }
 
@@ -1059,17 +1058,17 @@ private struct ProviderStatusPresentation {
             case .authentication:
                 text = L10n.tr("Not logged in")
                 systemImage = "person.crop.circle.badge.exclamationmark"
-                color = .orange
+                color = UsagePalette.warning
             case .rateLimited:
                 text = L10n.tr("Rate limited")
                 systemImage = "hourglass"
-                color = .orange
+                color = UsagePalette.warning
             case .transient, .invalidResponse, .storage:
                 text = state.snapshot == nil
                     ? L10n.tr("Temporarily unavailable")
                     : L10n.tr("Showing last update")
                 systemImage = "exclamationmark.triangle"
-                color = .orange
+                color = UsagePalette.warning
             }
             return
         }
@@ -1077,13 +1076,13 @@ private struct ProviderStatusPresentation {
         if state.snapshot != nil {
             text = L10n.tr("Connected")
             systemImage = "checkmark.circle.fill"
-            color = .green
+            color = UsagePalette.accent
         } else {
             text = state.isRefreshing
                 ? L10n.tr("Checking…")
                 : L10n.tr("Waiting for usage")
             systemImage = "clock"
-            color = .secondary
+            color = UsagePalette.muted
         }
     }
 }

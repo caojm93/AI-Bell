@@ -4,6 +4,8 @@ struct PrivateCloudView: View {
     let sync: CloudSyncController
     @Binding var role: CloudSyncRole
     @Binding var deviceName: String
+    private enum Field { case token, password, confirmation }
+    @FocusState private var focus: Field?
     @State private var password = ""
     @State private var confirmation = ""
     @State private var scheduled = true
@@ -17,7 +19,9 @@ struct PrivateCloudView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(cloudText("Use a short-lived token for just this account with Workers Admin, D1 Write and Account Settings Read.",
                                "仅为目标账户创建短期令牌，授权 Workers Admin、D1 Write、Account Settings Read。"))
-                SecureField("Cloudflare API Token", text: $token).textFieldStyle(.roundedBorder)
+                SecureField("Cloudflare API Token", text: $token)
+                    .focused($focus, equals: .token)
+                    .usageField(isFocused: focus == .token)
                 Link(cloudText("Create token", "创建令牌"), destination: URL(string: "https://dash.cloudflare.com/profile/api-tokens")!)
             }
         }
@@ -81,11 +85,19 @@ struct PrivateCloudView: View {
                                "为 owner 设置至少 12 位密码，手机登录也用这个密码。私有云不开放注册。"))
                 HStack {
                     SecureField(L10n.tr("Password"), text: $password)
+                        .focused($focus, equals: .password)
+                        .usageField(isFocused: focus == .password)
                     SecureField(L10n.tr("Confirm password"), text: $confirmation)
-                }.textFieldStyle(.roundedBorder)
+                        .focused($focus, equals: .confirmation)
+                        .usageField(isFocused: focus == .confirmation)
+                }
                 SyncOptions(role: $role, deviceName: $deviceName)
-                if password.utf8.count > 256 { Text(CloudSyncError.weakPassword.localizedDescription) }
-                if !confirmation.isEmpty && password != confirmation { Text(L10n.tr("The passwords do not match.")) }
+                if password.utf8.count > 256 {
+                    Text(CloudSyncError.weakPassword.localizedDescription).foregroundStyle(UsagePalette.warning)
+                }
+                if !confirmation.isEmpty && password != confirmation {
+                    Text(L10n.tr("The passwords do not match.")).foregroundStyle(UsagePalette.warning)
+                }
                 HStack {
                     Button(cloudText("Cancel", "取消"), action: manager.reset)
                     Spacer()
@@ -106,7 +118,7 @@ struct PrivateCloudView: View {
                                "在自己的 Cloudflare 账户中部署同步服务和手机网页。请先开通 workers.dev。"))
                 Text(cloudText("Requires Workers Admin, D1 Write and account read access. These permissions cover the account. Management tokens stay in memory on this Mac.",
                                "需要账户级 Workers 管理、D1 读写和账户只读权限。管理令牌仅在本机内存中短暂使用。"))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UsagePalette.muted)
                 alternative
                 HStack {
                     Button(manual ? cloudText("Check account", "检查账户") : cloudText("Connect Cloudflare", "授权 Cloudflare 并检查环境")) {
@@ -119,7 +131,7 @@ struct PrivateCloudView: View {
                 }
             }
             if !manager.message.isEmpty {
-                Text(manager.message).foregroundStyle(manager.failed ? UsagePalette.warning : .secondary)
+                Text(manager.message).foregroundStyle(manager.failed ? UsagePalette.warning : UsagePalette.muted)
             }
         }
         .buttonStyle(UsageButtonStyle(.secondary))

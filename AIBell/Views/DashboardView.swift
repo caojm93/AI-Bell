@@ -19,9 +19,6 @@ struct DashboardView: View {
 
     var body: some View {
         let _ = appLanguage
-        // Keep the container on the footer only. One spanning the scroll view
-        // lets the provider cards' glass escape the scroll clip and draw over
-        // the header and footer.
         DashboardContentView(
             store: store,
             usageDisplayMode: $usageDisplayMode,
@@ -32,11 +29,10 @@ struct DashboardView: View {
             openCloudSync: openCloudSync
         )
         .safeAreaBar(edge: .bottom, spacing: 0) {
-            GlassEffectContainer(spacing: 10) {
-                footer
-            }
+            footer
         }
         .frame(width: 392)
+        .usagePanelStyle()
         .onAppear {
             store.setRefreshInterval(refreshInterval)
             store.start()
@@ -52,9 +48,9 @@ struct DashboardView: View {
         let freshness: (symbol: String, tint: Color) = if hasStaleReadings {
             ("exclamationmark.triangle.fill", UsagePalette.warning)
         } else if updated != nil {
-            ("checkmark.circle.fill", UsagePalette.success)
+            ("checkmark.circle.fill", UsagePalette.accent)
         } else {
-            ("clock", .secondary)
+            ("clock", UsagePalette.muted)
         }
         return HStack(spacing: 8) {
             HStack(spacing: 6) {
@@ -78,7 +74,7 @@ struct DashboardView: View {
                 }
             }
             .font(.caption.weight(.medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(UsagePalette.muted)
             .lineLimit(1)
 
             Spacer()
@@ -86,7 +82,6 @@ struct DashboardView: View {
             if let version = availableUpdateVersion {
                 Button(action: checkForUpdates) {
                     Label(L10n.tr("Update"), systemImage: "arrow.down.circle.fill")
-                        .foregroundStyle(.white)
                 }
                 .buttonStyle(UsageButtonStyle(.primary))
                 .disabled(isCheckingForUpdates)
@@ -119,7 +114,7 @@ struct DashboardView: View {
         .padding(.trailing, 8)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+        .usageCard(cornerRadius: 16)
         .padding(.horizontal, 10)
         .padding(.top, 4)
         .padding(.bottom, 7)
@@ -265,7 +260,7 @@ struct DashboardContentView: View {
             HStack(spacing: 5) {
                 Image(systemName: "bell.badge.fill")
                     .symbolRenderingMode(.palette)
-                    .foregroundStyle(Color.orange, UsagePalette.accent)
+                    .foregroundStyle(UsagePalette.warning, UsagePalette.accent)
                     .accessibilityHidden(true)
                 Text(L10n.tr("AI Bell"))
             }
@@ -316,10 +311,10 @@ struct DashboardContentView: View {
             Text(AppVersion.displayText)
                 .font(.system(size: 10.5, weight: .medium))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(UsagePalette.muted)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 2)
-                .background(.primary.opacity(0.06), in: Capsule())
+                .background(UsagePalette.surfaceSoft, in: Capsule())
                 .help(AppVersion.detailedText)
         }
         .padding(.horizontal, 4)

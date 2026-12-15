@@ -1,17 +1,5 @@
 import SwiftUI
 
-private enum ButtonPalette {
-    // A restrained gradient keeps white labels legible at both ends.
-    static let primary = LinearGradient(
-        colors: [Color(red: 0.13, green: 0.43, blue: 0.89), Color(red: 0.09, green: 0.35, blue: 0.81)],
-        startPoint: .top, endPoint: .bottom
-    )
-
-    static func ink(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.52, green: 0.78, blue: 1) : Color(red: 0.04, green: 0.32, blue: 0.72)
-    }
-}
-
 /// Shared controls for the menu bar panel. Native menus keep their own item styling.
 struct UsageButtonStyle: ButtonStyle {
     enum Kind { case primary, secondary, compact, icon }
@@ -40,16 +28,15 @@ struct UsageButtonSurface: ViewModifier {
 
     @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var scheme
     @State private var hovered = false
 
-    private var primary: Bool { kind == .primary && !destructive }
+    private var emphasized: Bool { !destructive && (kind == .primary || selected) }
 
     private var foreground: Color {
-        if destructive { return UsagePalette.critical }
-        if kind == .primary { return .white }
-        if selected || (enabled && hovered) { return ButtonPalette.ink(scheme) }
-        return kind == .icon ? .secondary : .primary
+        if destructive { return UsagePalette.warning }
+        if emphasized { return UsagePalette.accentInk }
+        if enabled && hovered { return UsagePalette.accent }
+        return kind == .icon ? UsagePalette.muted : UsagePalette.ink
     }
 
     func body(content: Content) -> some View {
@@ -57,6 +44,7 @@ struct UsageButtonSurface: ViewModifier {
         let icon = kind == .icon
         let height: CGFloat = compact ? 20 : 28
         let highlight = enabled && (hovered || pressed)
+        let shape = Capsule(style: .circular)
         content
             .font(.system(size: icon ? 14 : compact ? 11 : 12, weight: kind == .primary ? .semibold : .medium))
             .foregroundStyle(foreground)
@@ -65,23 +53,16 @@ struct UsageButtonSurface: ViewModifier {
             .frame(width: icon ? height : nil)
             .frame(minHeight: height)
             .background {
-                if primary {
-                    Capsule().fill(ButtonPalette.primary)
-                        .overlay(Capsule().strokeBorder(.white.opacity(0.24), lineWidth: 0.5))
-                        .shadow(color: .blue.opacity(pressed || !enabled ? 0 : 0.18), radius: 2, y: 1)
-                } else {
-                    let tint = selected ? UsagePalette.accent : Color.primary
-                    Capsule()
-                        .fill(tint.opacity(selected ? 0.13 : scheme == .dark ? 0.09 : 0.045))
-                        .overlay(Capsule().strokeBorder(tint.opacity(selected ? 0.4 : 0.15), lineWidth: 0.5))
-                }
+                let tint = destructive ? UsagePalette.warning : UsagePalette.accent
+                let feedback = emphasized ? UsagePalette.accentInk : tint
+                shape
+                    .fill(emphasized ? UsagePalette.accent : UsagePalette.surfaceSoft)
+                    .overlay(shape.fill(feedback.opacity(highlight ? (pressed ? 0.15 : 0.07) : 0)))
+                    .overlay {
+                        if !emphasized { shape.strokeBorder(UsagePalette.line) }
+                    }
             }
-            .overlay {
-                let feedback = primary ? (pressed ? Color.black : .white) : (destructive ? .red : UsagePalette.accent)
-                Capsule().fill(feedback.opacity(highlight ? (pressed ? 0.15 : 0.085) : 0))
-                    .allowsHitTesting(false)
-            }
-            .contentShape(Capsule())
+            .contentShape(shape)
             .opacity(enabled ? 1 : 0.55)
             .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: pressed)
@@ -100,7 +81,6 @@ struct UsageSegments<Value: Hashable>: View {
     var symbol: ((Value) -> String)? = nil
     let title: (Value) -> String
 
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var enabled
     @State private var hovered: Value?
@@ -122,17 +102,16 @@ struct UsageSegments<Value: Hashable>: View {
                         Text(title(option))
                     }
                     .font(.system(size: large ? 14 : 12, weight: active ? .semibold : .medium))
-                    .foregroundStyle(active ? (large ? Color.white : ButtonPalette.ink(scheme)) : Color.primary)
+                    .foregroundStyle(active ? UsagePalette.accentInk : UsagePalette.muted)
                     .lineLimit(1)
                     .frame(minWidth: 50, maxWidth: expand ? .infinity : nil, minHeight: large ? 30 : 22)
                     .padding(.horizontal, 9)
                     .background {
                         if active {
-                            tile.fill(large ? AnyShapeStyle(ButtonPalette.primary) : AnyShapeStyle(UsagePalette.accent.opacity(scheme == .dark ? 0.22 : 0.12)))
-                                .overlay(tile.strokeBorder(UsagePalette.accent.opacity(0.35), lineWidth: 0.7))
+                            tile.fill(UsagePalette.accent)
                                 .matchedGeometryEffect(id: "selection", in: namespace)
                         } else if enabled && hovered == option {
-                            tile.fill(Color.primary.opacity(0.06))
+                            tile.fill(UsagePalette.track)
                         }
                     }
                     .contentShape(tile)
@@ -146,8 +125,8 @@ struct UsageSegments<Value: Hashable>: View {
             }
         }
         .padding(3)
-        .background(Color.primary.opacity(scheme == .dark ? 0.09 : 0.04), in: track)
-        .overlay(track.strokeBorder(.primary.opacity(0.10), lineWidth: 0.5))
+        .background(UsagePalette.surfaceSoft, in: track)
+        .overlay(track.strokeBorder(UsagePalette.line))
         .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: selection)
         .opacity(enabled ? 1 : 0.55)
         .accessibilityElement(children: .contain)

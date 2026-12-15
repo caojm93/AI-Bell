@@ -314,11 +314,26 @@ private final class PanelClipView: NSView {
         layer?.cornerRadius = 20
         layer?.cornerCurve = .continuous
         layer?.masksToBounds = true
+        layer?.borderWidth = 1
+        updatePanelColors()
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updatePanelColors()
+    }
+
+    // CALayer holds resolved colors, so refresh them when macOS switches appearance.
+    private func updatePanelColors() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = NSColor(UsagePalette.background).cgColor
+            layer?.borderColor = NSColor(UsagePalette.line).cgColor
+        }
     }
 
     override func layout() {
@@ -334,42 +349,8 @@ private final class PanelClipView: NSView {
     }
 }
 
-private final class PanelBorderView: NSView {
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        wantsLayer = true
-        layer?.cornerRadius = 20
-        layer?.cornerCurve = .continuous
-        layer?.borderWidth = 0.5
-        updateBorderColor()
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func hitTest(_ point: NSPoint) -> NSView? {
-        nil
-    }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        updateBorderColor()
-    }
-
-    private func updateBorderColor() {
-        let match = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua])
-        let color = match == .darkAqua
-            ? NSColor.white.withAlphaComponent(0.18)
-            : NSColor.black.withAlphaComponent(0.10)
-        layer?.borderColor = color.cgColor
-    }
-}
-
 @MainActor
 final class MenuBarController: NSObject {
-    private static let panelCornerRadius: CGFloat = 20
     private static let screenMargin: CGFloat = 8
     private static let menuBarGap: CGFloat = 6
 
@@ -551,24 +532,9 @@ final class MenuBarController: NSObject {
             .ignoresCycle
         ]
 
-        let backdrop = NSVisualEffectView(frame: initialRect)
-        backdrop.autoresizingMask = [.width, .height]
-        backdrop.material = .popover
-        backdrop.blendingMode = .behindWindow
-        backdrop.state = .active
-        backdrop.maskImage = Self.roundedMaskImage(
-            cornerRadius: Self.panelCornerRadius
-        )
-
-        let clip = PanelClipView(frame: backdrop.bounds)
+        let clip = PanelClipView(frame: initialRect)
         clip.autoresizingMask = [.width, .height]
-
-        let border = PanelBorderView(frame: backdrop.bounds)
-        border.autoresizingMask = [.width, .height]
-
-        backdrop.addSubview(clip)
-        backdrop.addSubview(border)
-        panel.contentView = backdrop
+        panel.contentView = clip
 
         self.panel = panel
         self.clipView = clip
@@ -770,8 +736,7 @@ final class MenuBarController: NSObject {
         clip.layoutSubtreeIfNeeded()
         panel.invalidateShadow()
 
-        // Present immediately without open transition animation, and activate
-        // so Liquid Glass renders its active appearance.
+        // Activate before making the panel key so fields can receive keyboard input.
         panel.orderFrontRegardless()
         application.activate()
         panel.makeKey()
@@ -1116,31 +1081,6 @@ final class MenuBarController: NSObject {
         }
         image.size = NSSize(width: 15, height: 15)
         image.isTemplate = true
-        return image
-    }
-
-    private static func roundedMaskImage(cornerRadius: CGFloat) -> NSImage {
-        let edgeLength = cornerRadius * 2 + 2
-        let image = NSImage(
-            size: NSSize(width: edgeLength, height: edgeLength),
-            flipped: false
-        ) { rect in
-            let path = NSBezierPath(
-                roundedRect: rect,
-                xRadius: cornerRadius,
-                yRadius: cornerRadius
-            )
-            NSColor.black.set()
-            path.fill()
-            return true
-        }
-        image.capInsets = NSEdgeInsets(
-            top: cornerRadius,
-            left: cornerRadius,
-            bottom: cornerRadius,
-            right: cornerRadius
-        )
-        image.resizingMode = .stretch
         return image
     }
 }

@@ -17,32 +17,40 @@ final class VisualSnapshotTests: XCTestCase {
         }
     }
 
-    func testUsagePaletteAdaptsToLightAndDarkAppearances() {
-        var light = EnvironmentValues()
-        light.colorScheme = .light
-        var dark = EnvironmentValues()
-        dark.colorScheme = .dark
-
-        let colors: [(String, Color)] = [
-            ("accent", UsagePalette.accent),
-            ("normalUsage", UsagePalette.normalUsage),
-            ("success", UsagePalette.success),
-            ("warning", UsagePalette.warning),
-            ("critical", UsagePalette.critical)
+    func testUsagePaletteMatchesWebInBothAppearances() throws {
+        let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let css = try String(contentsOf: project.appendingPathComponent("cloud-sync/public/style.css"), encoding: .utf8)
+        let tokens: [(String, Color)] = [
+            ("bg", UsagePalette.background), ("surface", UsagePalette.surface),
+            ("surface-soft", UsagePalette.surfaceSoft), ("ink", UsagePalette.ink),
+            ("muted", UsagePalette.muted), ("line", UsagePalette.line),
+            ("accent", UsagePalette.accent), ("accent-ink", UsagePalette.accentInk),
+            ("fill", UsagePalette.fill), ("warning", UsagePalette.warning), ("track", UsagePalette.track)
         ]
 
-        for (name, color) in colors {
-            let lightValue = color.resolve(in: light)
-            let darkValue = color.resolve(in: dark)
-
-            XCTAssertNotEqual(
-                lightValue,
-                darkValue,
-                "\(name) must use the system's appearance-aware variant"
-            )
-            XCTAssertEqual(lightValue.opacity, 1, accuracy: 0.001)
-            XCTAssertEqual(darkValue.opacity, 1, accuracy: 0.001)
+        // The default :root comes first, followed by the dark-mode override.
+        for (name, color) in tokens {
+            let cssColors = css.components(separatedBy: "--" + name + ":").dropFirst().map { value in
+                let hex = value.prefix { $0 != ";" }.trimmingCharacters(in: .whitespacesAndNewlines)
+                return hex == "#fff" ? "#ffffff" : hex.lowercased()
+            }
+            let nativeColors = [ColorScheme.light, .dark].map { scheme in
+                var environment = EnvironmentValues()
+                environment.colorScheme = scheme
+                let resolved = color.resolve(in: environment)
+                XCTAssertEqual(resolved.opacity, 1, accuracy: 0.001)
+                return "#" + [resolved.red, resolved.green, resolved.blue]
+                    .map { String(format: "%02x", Int(($0 * 255).rounded())) }.joined()
+            }
+            XCTAssertEqual(nativeColors, cssColors, "Unexpected light or dark color for --" + name)
         }
+    }
+
+    func testUsageMeterWarnsAtEightyFivePercentConsumed() {
+        XCTAssertEqual(UsagePalette.progress(usedPercent: 60), UsagePalette.fill)
+        XCTAssertEqual(UsagePalette.progress(usedPercent: 84.9), UsagePalette.fill)
+        XCTAssertEqual(UsagePalette.progress(usedPercent: 85), UsagePalette.warning)
+        XCTAssertEqual(UsagePalette.progress(usedPercent: 100), UsagePalette.warning)
     }
 
     func testRefreshFeedbackStaysInsideTheFooterButton() {

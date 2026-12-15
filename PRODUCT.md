@@ -86,8 +86,8 @@ access, and the option to view another Mac without collecting local usage.
 ## Brand Commitments
 
 - The product name is **AI Bell**.
-- The interface must feel native to contemporary macOS and preserve its clean,
-  compact Liquid Glass identity in light and dark appearances.
+- The Mac panel keeps its compact native controls and matches the web app’s
+  [light and dark colors](docs/design.md) with opaque, bordered cards.
 - Claude Code and Codex use recognizable monochrome provider marks in the menu
   bar and panel.
 - Product language stays concise, factual, and unobtrusive.
@@ -133,6 +133,6 @@ them.
 ## Accessibility & Inclusion
 
 Preserve native keyboard and assistive-technology behavior, meaningful
-accessibility labels, semantic system colors, readable light and dark
+accessibility labels, appearance-aware semantic colors, readable light and dark
 appearances, and Reduce Transparency support. Status and meaning must never
 depend on color alone.

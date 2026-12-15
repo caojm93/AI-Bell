@@ -27,7 +27,7 @@ struct CloudSyncSettingsView: View {
         }
     }
 
-    private enum LoginField { case account, password, confirmation }
+    private enum LoginField { case address, account, password, confirmation }
     @FocusState private var loginFocus: LoginField?
 
     @State private var registering = false
@@ -59,7 +59,7 @@ struct CloudSyncSettingsView: View {
                         if let connection = sync.connection {
                             connected(connection).disabled(manager.busy || sync.isChangingRole)
                             if manager.instance != nil || manager.busy || manager.failed {
-                                Divider()
+                                UsageDivider()
                                 PrivateCloudView(sync: sync, role: roleBinding, deviceName: $deviceName)
                             }
                         } else {
@@ -93,7 +93,10 @@ struct CloudSyncSettingsView: View {
                                 if service == .custom {
                                     TextField(L10n.tr("Sync service address"), text: Binding(
                                         get: { address }, set: { serviceAddress = $0 }
-                                    )).textFieldStyle(.roundedBorder).disabled(sync.isAuthenticating)
+                                    ))
+                                    .focused($loginFocus, equals: .address)
+                                    .usageField(isFocused: loginFocus == .address)
+                                    .disabled(sync.isAuthenticating)
                                 }
                                 accountForm
                             }
@@ -107,12 +110,12 @@ struct CloudSyncSettingsView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
-                    .background { CloudPanelBackground() }
+                    .usageCard(cornerRadius: 16)
 
                     if sync.connection != nil || !address.isEmpty {
                         phoneGuide
                             .padding(14)
-                            .background { CloudPanelBackground() }
+                            .usageCard(cornerRadius: 16)
                     }
                 }
                 .padding(.horizontal, 18)
@@ -126,6 +129,7 @@ struct CloudSyncSettingsView: View {
         }
         .padding(.top, 14)
         .frame(width: MenuBarPanelRoute.settings.width)
+        .usagePanelStyle()
     }
 
     private var accountForm: some View {
@@ -142,20 +146,23 @@ struct CloudSyncSettingsView: View {
             TextField(L10n.tr("Account name"), text: $account)
                 .textContentType(.username)
                 .focused($loginFocus, equals: .account)
+                .usageField(isFocused: loginFocus == .account)
             HStack {
                 SecureField(L10n.tr("Password"), text: $password)
                     .textContentType(registering ? .newPassword : .password)
                     .focused($loginFocus, equals: .password)
+                    .usageField(isFocused: loginFocus == .password)
                 if registering {
                     SecureField(L10n.tr("Confirm password"), text: $confirmation)
                         .textContentType(.newPassword)
                         .focused($loginFocus, equals: .confirmation)
+                        .usageField(isFocused: loginFocus == .confirmation)
                 }
             }
             if registering {
                 Text(L10n.tr("Use 3–32 letters or digits. You can also use _ and - after the first character. Use at least 12 characters for your password."))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UsagePalette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 if !confirmation.isEmpty && password != confirmation {
                     Text(L10n.tr("The passwords do not match."))
@@ -178,7 +185,6 @@ struct CloudSyncSettingsView: View {
                     .disabled(!canSubmit)
             }
         }
-        .textFieldStyle(.roundedBorder)
         .disabled(sync.isAuthenticating)
         .onKeyPress(keys: [.tab], phases: .down) { key in
             guard key.modifiers.subtracting([.shift, .capsLock]).isEmpty else { return .ignored }
@@ -231,7 +237,7 @@ struct CloudSyncSettingsView: View {
             HStack {
                 Image(systemName: sync.errorMessage == nil ? "checkmark.icloud.fill" : "exclamationmark.icloud")
                     .font(.title2)
-                    .foregroundStyle(sync.errorMessage == nil ? UsagePalette.success : UsagePalette.warning)
+                    .foregroundStyle(sync.errorMessage == nil ? UsagePalette.accent : UsagePalette.warning)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(connection.account)
                         .font(.headline)
@@ -245,7 +251,7 @@ struct CloudSyncSettingsView: View {
                         }
                     }
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UsagePalette.muted)
                 }
                 Spacer()
                 if sync.isSyncing { ProgressView().controlSize(.small) }
@@ -255,9 +261,9 @@ struct CloudSyncSettingsView: View {
             }
             Text(connection.origin.absoluteString)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(UsagePalette.muted)
                 .textSelection(.enabled)
-            Divider()
+            UsageDivider()
             HStack {
                 Text(L10n.tr("Sync mode"))
                 UsageSegments(label: L10n.tr("Sync mode"), selection: Binding(
@@ -268,9 +274,9 @@ struct CloudSyncSettingsView: View {
             }
             .disabled(sync.isSigningOut)
             Text(connection.role.detail)
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(UsagePalette.muted)
                 .fixedSize(horizontal: false, vertical: true)
-            Divider()
+            UsageDivider()
             HStack {
                 Toggle(L10n.tr("Mac notifications"), isOn: Binding(
                     get: { sync.nativeNotifications },
@@ -313,40 +319,35 @@ struct CloudSyncSettingsView: View {
                         Text(L10n.tr("iPhone · In Safari, tap Share → Add to Home Screen. Open the new icon, sign in and turn on notifications."))
                     }
                     .font(.callout)
+                    .foregroundStyle(UsagePalette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
                 Text(L10n.tr("Use an HTTPS address to open this page on your phone."))
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UsagePalette.muted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-private struct CloudPanelBackground: View {
-    var body: some View {
-        RoundedRectangle(cornerRadius: 16)
-            .fill(Color(nsColor: .windowBackgroundColor).opacity(0.94))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.primary.opacity(0.09), lineWidth: 0.5))
-    }
-}
-
 struct SyncOptions: View {
     @Binding var role: CloudSyncRole
     @Binding var deviceName: String
+    @FocusState private var editingDevice: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Divider()
+            UsageDivider()
             Text(L10n.tr("Advanced")).font(.callout.weight(.semibold))
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
                 GridRow {
                     Text(L10n.tr("Device name"))
                     TextField(L10n.tr("Device name"), text: $deviceName)
-                        .textFieldStyle(.roundedBorder)
+                        .focused($editingDevice)
+                        .usageField(isFocused: editingDevice)
                 }
                 GridRow {
                     Text(L10n.tr("Sync mode"))
@@ -356,7 +357,7 @@ struct SyncOptions: View {
             }
             Text(role.detail)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(UsagePalette.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .font(.callout)

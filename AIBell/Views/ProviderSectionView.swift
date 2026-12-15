@@ -79,13 +79,13 @@ struct ProviderSectionView: View {
                     .padding(.bottom, 10)
             }
         }
-        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+        .usageCard(cornerRadius: 18)
     }
 
     private var providerHeader: some View {
         HStack(spacing: 9) {
             ProviderIcon(provider: state.provider, size: 18)
-                .foregroundStyle(.primary)
+                .foregroundStyle(UsagePalette.ink)
                 .frame(width: 18, height: 18)
 
             Text(state.provider.displayName)
@@ -97,11 +97,11 @@ struct ProviderSectionView: View {
                 let displayPlan = L10n.localizePlanName(plan)
                 Text(displayPlan)
                     .font(.caption2.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UsagePalette.muted)
                     .lineLimit(1)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .glassEffect(.clear, in: .capsule)
+                    .background(UsagePalette.surfaceSoft, in: Capsule())
                     .accessibilityLabel(L10n.format("Plan %@", displayPlan))
             }
         }
@@ -268,11 +268,11 @@ private struct BillingUsageRow: View {
         HStack(spacing: 7) {
             Image(systemName: "creditcard")
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(UsagePalette.muted)
                 .frame(width: 14, height: 14)
 
             Text(presentation.title)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(UsagePalette.muted)
 
             Spacer(minLength: 8)
 
@@ -441,11 +441,11 @@ private struct ResetsRow: View {
         HStack(spacing: 7) {
             Image(systemName: "arrow.counterclockwise")
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(UsagePalette.muted)
                 .frame(width: 14, height: 14)
 
             Text(L10n.tr("Resets"))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(UsagePalette.muted)
 
             Spacer(minLength: 8)
 
@@ -454,13 +454,9 @@ private struct ResetsRow: View {
                     .fontWeight(.medium)
                 if let expiry = presentation.expiryText {
                     Text("·")
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(UsagePalette.muted)
                     Text(expiry)
-                        .foregroundStyle(
-                            presentation.isExpiringSoon
-                                ? AnyShapeStyle(UsagePalette.warning)
-                                : AnyShapeStyle(.secondary)
-                        )
+                        .foregroundStyle(presentation.isExpiringSoon ? UsagePalette.warning : UsagePalette.muted)
                 }
             }
             .monospacedDigit()
@@ -500,17 +496,15 @@ private struct QuotaGrid: View {
                         )
 
                         if columnIndex == 0, row.count == 2 {
-                            Color(nsColor: .separatorColor)
-                                .opacity(0.42)
-                                .frame(width: 0.5, height: 48)
+                            UsagePalette.line
+                                .frame(width: 1, height: 48)
                         }
                     }
                 }
 
                 if rowIndex < rows.count - 1 {
-                    Color(nsColor: .separatorColor)
-                        .opacity(0.42)
-                        .frame(height: 0.5)
+                    UsagePalette.line
+                        .frame(height: 1)
                         .padding(.horizontal, 6)
                 }
             }
@@ -549,10 +543,9 @@ private struct QuotaTile: View {
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(percentText)
                         .font(.title3.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(valueTint)
                     Text(displayMode.valueSuffix)
                         .font(.caption2.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(UsagePalette.muted)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -561,9 +554,9 @@ private struct QuotaTile: View {
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(.primary.opacity(0.1))
+                        .fill(UsagePalette.track)
                     Capsule()
-                        .fill(progressTint)
+                        .fill(UsagePalette.progress(usedPercent: window.usedPercent))
                         .frame(
                             width: geometry.size.width *
                                 displayMode.renderedFraction(
@@ -582,13 +575,13 @@ private struct QuotaTile: View {
                             .foregroundStyle(UsagePalette.warning)
                     } else {
                         Image(systemName: "clock")
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(UsagePalette.muted)
                     }
                     ViewThatFits(in: .horizontal) {
                         Text(text)
                         Text(compactText)
                     }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UsagePalette.muted)
                 }
                 .font(.caption2)
                 .lineLimit(1)
@@ -609,22 +602,6 @@ private struct QuotaTile: View {
             return "\(Int(value))%"
         }
         return "\(value.formatted(.number.precision(.fractionLength(1))))%"
-    }
-
-    private var valueTint: Color {
-        switch window.usedPercent {
-        case 85...: UsagePalette.critical
-        case 60..<85: UsagePalette.warning
-        default: Color(nsColor: .labelColor)
-        }
-    }
-
-    private var progressTint: Color {
-        switch window.usedPercent {
-        case 85...: UsagePalette.critical
-        case 60..<85: UsagePalette.warning
-        default: UsagePalette.normalUsage
-        }
     }
 
     private func accessibilityValue(_ timing: QuotaTimingPresentation) -> String {
@@ -655,12 +632,12 @@ private struct ProviderStatusRow: View {
             } else if let systemImage {
                 Image(systemName: systemImage)
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(UsagePalette.muted)
                     .frame(width: 14, height: 14)
             }
 
             Text(message)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(UsagePalette.muted)
         }
         .font(.caption)
         .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
@@ -689,7 +666,7 @@ private struct FailureRow: View {
                         Text(L10n.tr("Retry"))
                         Text(retryAt, style: .relative)
                     }
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(UsagePalette.muted)
                 }
             }
         }
@@ -699,7 +676,7 @@ private struct FailureRow: View {
 
     private var failureTint: Color {
         failure.kind == .authentication
-            ? Color(nsColor: .secondaryLabelColor)
+            ? UsagePalette.muted
             : UsagePalette.warning
     }
 
@@ -726,7 +703,7 @@ struct AntigravityInstallGuide: View {
         VStack(alignment: .leading, spacing: 4) {
             if missing {
                 Text(L10n.tr("To refresh with the desktop app closed, install the CLI, then run `agy` in Terminal to sign in."))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UsagePalette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
                     Link(destination: AntigravityCLI.guideURL) {
