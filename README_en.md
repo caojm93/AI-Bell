@@ -20,9 +20,21 @@ Check the amount left and the time until reset in your Mac menu bar. Local viewi
 2. Sign in to the AI tools you use and choose them in AI Bell settings. Follow any additional sign-in prompts in the panel.
 3. Click the menu bar icon to check session and weekly quotas and their reset times. The default shows the percentage **left**. You can switch to **used**.
 
-> The Mac app is signed with an Apple Development certificate and has not been notarized. macOS may block the first launch. SHA-256 checksums are available on the [release page](https://github.com/caojm93/AI-Bell/releases/latest).
+**Updating on Mac** — Automatic updates are currently disabled. Download the latest version from [GitHub Releases](https://github.com/caojm93/AI-Bell/releases/latest), quit AI Bell and replace the app in Applications.
 
 **Moving from an earlier app?** Disable its launch at login and quit it first. If AI Bell finds your previous settings on first launch, choose **Import** to copy preferences, private server configuration and saved cloud and Gemini sessions. The original files stay in place. Allow notifications again and renew expired sessions if prompted.
+
+### If macOS blocks the first launch
+
+AI Bell is signed with an Apple Development certificate and has not been notarized. If macOS cannot verify the developer or Apple cannot check the app for malicious software, first confirm that your download came from [AI Bell Releases](https://github.com/caojm93/AI-Bell/releases/latest). Each download has a matching `.sha256` file for checking its integrity.
+
+If you trust the source and have confirmed the file is intact, you can make an exception for AI Bell alone.
+
+1. Double-click **AI Bell** in Applications. If you see one of the warnings above, click **Done** to dismiss it.
+2. Open Apple menu → **System Settings** → **Privacy & Security**. Scroll down to **Security**.
+3. Find the message about **AI Bell** and click **Open Anyway**. Authenticate if prompted and confirm that you want to open the app.
+
+If **Open Anyway** is missing, try opening AI Bell again and return to Settings. **If macOS says the app is damaged or will damage your computer, stop the installation.** [Read Apple’s guidance](https://support.apple.com/en-us/102445)
 
 ## Set up alerts
 
