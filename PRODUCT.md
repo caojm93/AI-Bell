@@ -43,7 +43,9 @@ access, and the option to view another Mac without collecting local usage.
 - Users can choose the provider, primary quota period, and whether percentages
   mean Left or Used. Left is the default.
 - Launch at Login is enabled by default and remains user-controllable.
-- Mac updates are distributed through the AI Bell GitHub Releases page.
+- The Mac app uses Sparkle to check GitHub Releases daily by default. Users
+  can turn off scheduled checks or check manually. An update button in the
+  panel opens the installer on demand. The feed and archive are signed.
 
 ## Capabilities and Constraints
 

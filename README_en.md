@@ -20,7 +20,13 @@ Check the amount left and the time until reset in your Mac menu bar. Local viewi
 2. Sign in to the AI tools you use and choose them in AI Bell settings. Follow any additional sign-in prompts in the panel.
 3. Click the menu bar icon to check session and weekly quotas and their reset times. The default shows the percentage **left**. You can switch to **used**.
 
-**Updating on Mac** — Automatic updates are currently disabled. Download the latest version from [GitHub Releases](https://github.com/caojm93/AI-Bell/releases/latest), quit AI Bell and replace the app in Applications.
+### Updating on Mac
+
+**Version 0.6.0 needs one manual upgrade.** Quit AI Bell, download the latest DMG or ZIP from [GitHub Releases](https://github.com/caojm93/AI-Bell/releases/latest), replace the copy in Applications and reopen it. Your settings and account stay in place.
+
+Starting with 0.6.1, AI Bell checks GitHub daily by default. When a new version is available, click **Update** in the menu bar panel to read the release notes and choose whether to install. No cloud account is required.
+
+Turn off **Automatically check for updates** under Settings → General, or click **Check for Updates…** at the bottom of Settings at any time. [Sparkle](https://sparkle-project.org/) verifies both the feed and the downloaded archive.
 
 **Moving from an earlier app?** Disable its launch at login and quit it first. If AI Bell finds your previous settings on first launch, choose **Import** to copy preferences, private server configuration and saved cloud and Gemini sessions. The original files stay in place. Allow notifications again and renew expired sessions if prompted.
 

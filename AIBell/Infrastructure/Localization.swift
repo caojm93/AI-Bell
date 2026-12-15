@@ -335,6 +335,7 @@ enum L10n {
         "Startup": "启动",
         "Launch at Login": "登录时启动",
         "Approval needed in System Settings": "需在“系统设置”中批准",
+        "Automatically check for updates": "自动检查更新",
         "Check for Updates…": "检查更新…",
 
         // Launch at Login Errors

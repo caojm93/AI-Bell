@@ -331,6 +331,19 @@ struct SettingsView: View {
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .controlSize(.small)
+
+                    Divider().frame(height: 16)
+
+                    Label(L10n.tr("Automatically check for updates"), systemImage: "arrow.down.circle")
+                        .font(.subheadline)
+                    Spacer()
+                    Toggle(
+                        L10n.tr("Automatically check for updates"),
+                        isOn: $updateController.automaticallyChecksForUpdates
+                    )
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
                 }
                 .padding(.vertical, 6)
             }
@@ -366,22 +379,20 @@ struct SettingsView: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            if updateController.isSupported {
-                Button {
-                    updateController.checkForUpdates()
-                } label: {
-                    CapsuleActionLabel(
-                        title: L10n.tr("Check for Updates…"),
-                        systemImage: "arrow.triangle.2.circlepath"
-                    )
-                }
-                .buttonStyle(UsageButtonStyle(.secondary))
-                .disabled(updateController.isChecking)
+            Button {
+                updateController.checkForUpdates()
+            } label: {
+                CapsuleActionLabel(
+                    title: L10n.tr("Check for Updates…"),
+                    systemImage: "arrow.triangle.2.circlepath"
+                )
+            }
+            .buttonStyle(UsageButtonStyle(.secondary))
+            .disabled(updateController.isChecking)
 
-                if updateController.isChecking {
-                    ProgressView()
-                        .controlSize(.small)
-                }
+            if updateController.isChecking {
+                ProgressView()
+                    .controlSize(.small)
             }
 
             Text("AI Bell \(AppVersion.displayText)")

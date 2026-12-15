@@ -15,7 +15,7 @@ cleanup() {
 trap cleanup EXIT
 
 if ! command -v xcodebuild >/dev/null 2>&1; then
-    printf 'AI Bell requires Xcode 27 or newer.\n' >&2
+    printf 'AI Bell requires Xcode 26.6 or newer.\n' >&2
     exit 1
 fi
 
@@ -27,11 +27,10 @@ xcodebuild \
     -configuration Release \
     -destination 'platform=macOS' \
     -derivedDataPath "$derived_data_directory" \
+    -onlyUsePackageVersionsFromResolvedFile \
     CODE_SIGNING_ALLOWED=NO \
     ENABLE_HARDENED_RUNTIME=NO \
     build
-
-cp "$repository_directory/LICENSE" "$repository_directory/NOTICE" "$built_application/Contents/Resources/"
 
 # Prefer a persistent signing identity (Developer ID or Apple Development) so
 # macOS Keychain ACLs keep recognizing AI Bell across upgrades instead of
@@ -50,14 +49,12 @@ if [[ -z "$codesign_identity" ]]; then
     )"
 fi
 
-if [[ -n "$codesign_identity" ]]; then
-    printf 'Signing with persistent identity %s…\n' "$codesign_identity"
-    /usr/bin/codesign --force --sign "$codesign_identity" "$built_application"
-else
+if [[ -z "$codesign_identity" ]]; then
     printf 'Signing ad-hoc (no persistent certificate found)…\n'
-    /usr/bin/codesign --force --deep --sign - "$built_application"
+    codesign_identity=-
 fi
-/usr/bin/codesign --verify --deep --strict "$built_application"
+"$script_directory/sign_mac_app.sh" "$built_application" "$codesign_identity" \
+    "$derived_data_directory/SourcePackages/artifacts/sparkle/Sparkle"
 
 if pgrep -x "AI Bell" >/dev/null 2>&1; then
     printf 'Stopping running AI Bell…\n'

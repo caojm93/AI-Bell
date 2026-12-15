@@ -19,7 +19,8 @@ implementation.
 Build requirements
 
 - macOS 26 or newer
-- Xcode 27 or newer
+- Xcode 26.6 or newer
+- Swift Package Manager resolves the pinned Sparkle release on first build.
 
 Run the app from the `AIBell` scheme. Run the tests before opening a pull request.
 

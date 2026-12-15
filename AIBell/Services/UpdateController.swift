@@ -1,80 +1,63 @@
 import Foundation
 import Observation
-#if canImport(Sparkle)
 import Sparkle
 
 @MainActor
 @Observable
-final class UpdateController: NSObject, SPUUpdaterDelegate {
+final class UpdateController: NSObject, SPUUpdaterDelegate, @MainActor SPUStandardUserDriverDelegate {
     private(set) var availableVersion: String?
     private(set) var isChecking = false
-
-    @ObservationIgnored
-    private var updaterController: SPUStandardUpdaterController!
-
-    init(startingUpdater: Bool = true) {
-        super.init()
-        updaterController = SPUStandardUpdaterController(
-            startingUpdater: startingUpdater,
-            updaterDelegate: self,
-            userDriverDelegate: nil
-        )
-
-        if startingUpdater {
-            isChecking = true
-            updaterController.updater.checkForUpdateInformation()
+    var automaticallyChecksForUpdates = false {
+        didSet {
+            guard let updater = controller?.updater,
+                  updater.automaticallyChecksForUpdates != automaticallyChecksForUpdates else { return }
+            updater.automaticallyChecksForUpdates = automaticallyChecksForUpdates
         }
     }
 
-    var isSupported: Bool { true }
+    @ObservationIgnored private var controller: SPUStandardUpdaterController?
 
-    var isUpdateAvailable: Bool {
-        availableVersion != nil
+    init(startingUpdater: Bool = true) {
+        super.init()
+        guard startingUpdater else { return }
+        let controller = SPUStandardUpdaterController(
+            startingUpdater: true,
+            updaterDelegate: self,
+            userDriverDelegate: self
+        )
+        self.controller = controller
+        // Sparkle schedules checks and owns the saved preference. Never force a check on launch.
+        automaticallyChecksForUpdates = controller.updater.automaticallyChecksForUpdates
     }
 
     func checkForUpdates() {
-        isChecking = true
-        updaterController.checkForUpdates(nil)
+        guard let controller, controller.updater.canCheckForUpdates else { return }
+        isChecking = availableVersion == nil
+        controller.checkForUpdates(nil)
     }
 
-    func updater(
-        _ updater: SPUUpdater,
-        didFindValidUpdate item: SUAppcastItem
+    // Keep scheduled discoveries in the panel. A click brings Sparkle's prompt to the front.
+    var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    func standardUserDriverShouldHandleShowingScheduledUpdate(
+        _ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool
+    ) -> Bool { false }
+
+    func standardUserDriverWillHandleShowingUpdate(
+        _ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState
     ) {
-        availableVersion = item.displayVersionString
         isChecking = false
+        if !handleShowingUpdate { availableVersion = update.displayVersionString }
     }
 
-    func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
+    func standardUserDriverWillFinishUpdateSession() {
         availableVersion = nil
         isChecking = false
     }
 
     func updater(
-        _ updater: SPUUpdater,
-        didAbortWithError error: any Error
+        _ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?
     ) {
         isChecking = false
     }
 }
-#else
-@MainActor
-@Observable
-final class UpdateController: NSObject {
-    private(set) var availableVersion: String?
-    private(set) var isChecking = false
-
-    init(startingUpdater: Bool = true) {
-        _ = startingUpdater
-        super.init()
-    }
-
-    var isSupported: Bool { false }
-
-    var isUpdateAvailable: Bool {
-        availableVersion != nil
-    }
-
-    func checkForUpdates() {}
-}
-#endif
