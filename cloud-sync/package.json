@@ -7,7 +7,8 @@
     "account": "node tools/account.mjs",
     "vapid": "web-push generate-vapid-keys --json",
     "dev": "wrangler dev --test-scheduled --infer-origin-from-routes=false",
-    "deploy": "wrangler deploy",
+    "deploy": "wrangler deploy --config wrangler.production.toml",
+    "migrate:remote": "wrangler d1 migrations apply DB --remote --config wrangler.production.toml",
     "check": "tsc --noEmit",
     "bundle:private": "node tools/private-cloud.mjs",
     "test": "node --experimental-strip-types --test test/*.test.mjs"

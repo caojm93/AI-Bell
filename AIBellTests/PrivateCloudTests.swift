@@ -10,20 +10,32 @@ final class PrivateCloudTests: XCTestCase {
         return item
     }
 
+    private func assertDatabaseBinding(in form: Data, expectedID: String) throws {
+        let start = try XCTUnwrap(form.range(of: Data("\r\n\r\n".utf8))).upperBound
+        let end = try XCTUnwrap(form[start...].range(of: Data("\r\n--".utf8))).lowerBound
+        let metadata = try XCTUnwrap(JSONSerialization.jsonObject(with: form[start..<end]) as? [String: Any])
+        let bindings = try XCTUnwrap(metadata["bindings"] as? [[String: Any]])
+        let databases = bindings.filter { $0["type"] as? String == "d1" }
+        XCTAssertEqual(databases.count, 1)
+        XCTAssertEqual(databases.first?["name"] as? String, "DB")
+        XCTAssertEqual(databases.first?["id"] as? String, expectedID)
+    }
+
     @MainActor
     func testUpgradeRetainsKeysAndUsesOnlyPrivateResources() throws {
         var item = makeItem()
+        let databaseID = try XCTUnwrap(item.databaseID)
         let package = try PrivateCloudPackage.load()
         let (create, _) = try CloudflareDeployment.module(item, package: package, setup: "temporary-setup")
         let initial = String(decoding: create, as: UTF8.self)
         XCTAssertTrue(initial.contains("temporary-setup"))
-        XCTAssertTrue(initial.contains(item.databaseID!))
         XCTAssertTrue(initial.contains(item.instance))
-        XCTAssertFalse(initial.contains("58493daf-925c-43d8-a95f-d11731ff3ae7"))
+        try assertDatabaseBinding(in: create, expectedID: databaseID)
         item.version = package.version
         let stored = try JSONEncoder().encode(item)
         XCTAssertEqual(try JSONDecoder().decode(PrivateInstance.self, from: stored), item)
         let (updated, _) = try CloudflareDeployment.module(item, package: package, setup: nil)
+        try assertDatabaseBinding(in: updated, expectedID: databaseID)
         let metadata = String(decoding: updated, as: UTF8.self).components(separatedBy: "name=\"index.js\"")[0]
         XCTAssertTrue(metadata.contains("keep_bindings"))
         XCTAssertFalse(metadata.contains("VAPID_PRIVATE_KEY"))

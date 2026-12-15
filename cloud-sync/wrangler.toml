@@ -1,12 +1,9 @@
-name = "ai-usage-cloud-sync"
+# Local development and private bundle builds only. See README.md before deploying.
+name = "ai-bell-local"
 main = "src/index.ts"
 compatibility_date = "2025-12-01"
 compatibility_flags = ["nodejs_compat"]
-workers_dev = true
-
-routes = [
-  { pattern = "usage.growhub.cn", custom_domain = true }
-]
+workers_dev = false
 
 [assets]
 directory = "./public"
@@ -17,10 +14,10 @@ crons = ["*/15 * * * *"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "ai-usage-sync"
-database_id = "58493daf-925c-43d8-a95f-d11731ff3ae7"
+database_name = "ai-bell-local"
+database_id = "local-only"
 
 [[ratelimits]]
 name = "AUTH_LIMIT"
-namespace_id = "1001"
+namespace_id = "1"
 simple = { limit = 20, period = 60 }

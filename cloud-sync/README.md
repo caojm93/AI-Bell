@@ -46,29 +46,44 @@ Cloudflare 从 `public/` 直接分发网页、脚本、图标和 APK，静态响
 
 发布前按[安卓构建说明](../android/README.md)生成签名包，或将现有的正式签名包放入 `cloud-sync/public/AI-Bell.apk`。旧版下载链接通过 `public/_redirects` 跳转到新包，旧 APK 和本地调试包由 `.assetsignore` 排除。
 
-已有部署升级时保留原有 Worker 名称、域名、数据库绑定和推送密钥，现有账号和设备可继续使用。下方创建数据库的命令仅用于新部署。新建时请在 `wrangler.toml` 中设置自己的 Worker 名称、域名、`database_name` 和 `database_id`。
+使用官方云或在 Mac 上一键自建的用户无需执行以下操作。客户端通过 HTTPS 登录，Worker 通过 `DB` 绑定访问 D1。
 
-在 Cloudflare 和 Wrangler 中使用同一账号。需要 Node.js 22.12 或更新版本。
+仓库中的 `wrangler.toml` 只用于本地开发和构建自建云包。正式部署读取同目录的 `wrangler.production.toml`，该文件由 Git 忽略。请在部署机器上妥善备份，换机器时先恢复。密钥通过 Wrangler Secrets 设置，不要写入配置文件。
+
+**已有服务升级**时使用原有配置，核对 Cloudflare 账户、Worker 名称、域名、`DB` 绑定的数据库名称和 ID、限流命名空间及定时任务。保留推送密钥和已有的 `SYNC_ACCOUNTS`，直接执行下方的发布步骤。不要为已有服务重新建库、重新生成密钥或用模板覆盖配置。
+
+### 首次手动部署
+
+在 Cloudflare 和 Wrangler 中使用同一账号。需要 Node.js 22.12 或更新版本。在没有正式配置的新项目中运行以下命令。
 
 ```sh
 cd cloud-sync
 npm ci
 npx wrangler login
-npx wrangler d1 create ai-bell-sync
+cp -n wrangler.toml wrangler.production.toml
+npx wrangler d1 create ai-bell-sync --config wrangler.production.toml
 npm run vapid
 ```
 
-将 D1 返回的 ID 填入 `wrangler.toml` 的 `database_id`。先应用远程迁移，再部署 Worker。已有部署也可以直接按这两步升级。若尚未启用 `workers.dev` 子域名，按 Wrangler 的提示设置。
+在 `wrangler.production.toml` 中填写自己的 Worker 名称、`database_name` 和 D1 返回的 `database_id`，保留 `binding = "DB"`。将 `workers_dev` 设为 `true` 或配置自己的自定义域名。选择此账户下独立的限流命名空间。若 Wrangler 提示自动添加绑定，请保留一个 `DB` 绑定即可。
+
+### 发布与升级
+
+在 `cloud-sync/` 安装依赖并登录 Wrangler 后，先预览并核对目标，再应用远程迁移和发布。请使用下列脚本，避免直接发布本地开发配置。
 
 ```sh
-npx wrangler d1 migrations apply DB --remote
+npm run deploy -- --dry-run
+npm run migrate:remote
 npm run deploy
-npx wrangler secret put VAPID_PUBLIC_KEY
-npx wrangler secret put VAPID_PRIVATE_KEY
-npx wrangler secret put VAPID_SUBJECT
 ```
 
-将 VAPID 公钥、私钥分别填入对应的 secret，联络地址填写为 `mailto:you@example.com`。发布后保留同一对 VAPID 密钥，以便已订阅设备继续接收通知。已有旧账号的部署应保留 `SYNC_ACCOUNTS` secret。
+仅首次部署时，按提示分别填入生成的 VAPID 公钥、私钥和联络地址（如 `mailto:you@example.com`）。
+
+```sh
+npx wrangler secret put VAPID_PUBLIC_KEY --config wrangler.production.toml
+npx wrangler secret put VAPID_PRIVATE_KEY --config wrangler.production.toml
+npx wrangler secret put VAPID_SUBJECT --config wrangler.production.toml
+```
 
 - [Cloudflare Workers 静态资源与 API 路由](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)
 - [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
