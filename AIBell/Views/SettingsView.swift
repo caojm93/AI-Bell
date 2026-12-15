@@ -493,12 +493,14 @@ private struct MetricChipButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 3.5) {
+            // A fractional gap can round the next chip down by a pixel on a 1× screen.
+            HStack(spacing: 4) {
                 if isSelected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 8.5, weight: .bold))
                 }
                 Text(title)
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
         .buttonStyle(UsageButtonStyle(.compact, selected: isSelected))

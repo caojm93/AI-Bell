@@ -255,6 +255,12 @@ struct DashboardContentView: View {
         return store.states[provider]
     }
 
+    private func headerLabel(_ title: String, systemImage: String, primary: Bool = false) -> some View {
+        Label(title, systemImage: systemImage)
+            .font(.system(size: primary ? 13 : 11, weight: .semibold))
+            .lineLimit(1)
+    }
+
     private var header: some View {
         HStack(alignment: .center) {
             HStack(spacing: 5) {
@@ -270,6 +276,9 @@ struct DashboardContentView: View {
             Spacer()
 
             if let cloudSync, let role = cloudSync.connection?.role {
+                let sourceTitle = cloudSync.usesRemoteSource
+                    ? cloudSync.selectedDevice?.name ?? L10n.tr("Remote Mac")
+                    : L10n.tr("This Mac")
                 Menu {
                     if role == .hybrid {
                         Button(L10n.tr("This Mac")) { cloudSync.source = nil }
@@ -280,31 +289,36 @@ struct DashboardContentView: View {
                         Button(device.name) { cloudSync.source = device.id }
                     }
                 } label: {
-                    Label(
-                        cloudSync.usesRemoteSource
-                            ? cloudSync.selectedDevice?.name ?? L10n.tr("Remote Mac")
-                            : L10n.tr("This Mac"),
-                        systemImage: cloudSync.usesRemoteSource ? "desktopcomputer" : "laptopcomputer"
-                    )
-                    .lineLimit(1)
+                    HStack(spacing: 4) {
+                        headerLabel(
+                            sourceTitle,
+                            systemImage: cloudSync.usesRemoteSource ? "desktopcomputer" : "laptopcomputer"
+                        )
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 8, weight: .semibold))
+                            .accessibilityHidden(true)
+                    }
                 }
-                .controlSize(.mini)
-                .menuStyle(.borderlessButton)
-                .frame(maxWidth: 110, alignment: .trailing)
-                .modifier(UsageButtonSurface(kind: .compact))
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
+                .buttonStyle(UsageButtonStyle(.compact))
+                .frame(maxWidth: 124)
+                .fixedSize(horizontal: true, vertical: false)
+                .help(sourceTitle)
                 .accessibilityLabel(L10n.tr("Usage data source"))
+                .accessibilityValue(sourceTitle)
             }
 
             if let cloudSync {
+                let signedOut = cloudSync.connection == nil
                 Button(action: openCloudSync) {
-                    Label(
-                        L10n.tr(cloudSync.connection == nil ? "Sign in / Register" : "Mobile"),
-                        systemImage: "iphone"
+                    headerLabel(
+                        L10n.tr(signedOut ? "Sign in / Register" : "Mobile"),
+                        systemImage: "iphone", primary: signedOut
                     )
-                    .font(.system(size: cloudSync.connection == nil ? 13 : 11, weight: .semibold))
                     .fixedSize()
                 }
-                .buttonStyle(UsageButtonStyle(cloudSync.connection == nil ? .primary : .compact))
+                .buttonStyle(UsageButtonStyle(signedOut ? .primary : .compact))
                 .help(L10n.tr("Check your quota on your phone"))
             }
 
