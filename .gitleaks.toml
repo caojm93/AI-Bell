@@ -1,0 +1,28 @@
+title = "AI Bell"
+
+[extend]
+useDefault = true
+
+# Swift type name, not a key value. No other line or file is exempt.
+[[allowlists]]
+condition = "AND"
+paths = ['''(^|/)scripts/sparkle_release\.swift$''']
+regexTarget = "line"
+regexes = ['''^typealias SigningKey = Curve25519\.Signing\.PrivateKey$''']
+
+[[rules]]
+id = "cloudflare-deployment-id"
+description = "Keep Cloudflare storage and account identifiers in local deployment settings"
+regex = '''(?i)\b(?:database_id|preview_database_id|account_id|zone_id)["']?\s*[:=]\s*["']?([a-f0-9]{8}-?[a-f0-9]{4}-?[a-f0-9]{4}-?[a-f0-9]{4}-?[a-f0-9]{12})\b'''
+secretGroup = 1
+
+[[rules]]
+id = "ai-bell-private-setting"
+description = "Cloud, notification or signing credential"
+regex = '''(?i)\b(?:CLOUDFLARE_API_TOKEN|CLOUDFLARE_API_KEY|CF_API_TOKEN|CF_API_KEY|VAPID_PRIVATE_KEY|OWNER_SETUP|SPARKLE_ED_PRIVATE_KEY|SUPrivateEDKey)["']?\s*[:=]\s*["']?([a-z0-9_+./=-]{16,})'''
+secretGroup = 1
+
+[[rules]]
+id = "ai-bell-legacy-accounts"
+description = "Legacy cloud account data"
+regex = '''(?i)\bSYNC_ACCOUNTS["']?\s*[:=]\s*['"]?\s*\{[^}]*@[^\}]*\}'''

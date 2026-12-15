@@ -365,6 +365,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 0.6.1;
+				OTHER_SWIFT_FLAGS = "$(inherited) -file-prefix-map \"$(SRCROOT)=.\" -file-prefix-map \"$(PROJECT_TEMP_DIR)=./build\"";
 				PRODUCT_BUNDLE_IDENTIFIER = cn.growhub.aibell;
 				PRODUCT_MODULE_NAME = AIBell;
 				PRODUCT_NAME = "AI Bell";

@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+
+# A forced add, a rename or a binary key store can bypass content-only checks.
+shopt -s nocasematch
+git diff --cached --name-only --no-renames --diff-filter=ACMT -z -- |
+while IFS= read -r -d '' path; do
+    case "${path##*/}" in
+        .env.example|.dev.vars.example) continue ;;
+        .env|.env.*|*.env|.dev.vars*|.netrc|.npmrc|wrangler.production.*|production-login.*|\
+        auth.json|credentials.json|secrets.json|*login-keys.json|\
+        *.p12|*.pfx|*.p8|*.pem|*.key|*.jks|*.keystore|*.keychain*|*.mobileprovision|*.provisionprofile|\
+        id_rsa|id_dsa|id_ecdsa|id_ed25519|password|*.bundle|*.sqlite*|*.db|*.dmg|*.apk)
+            printf 'Blocked private file or build artifact: %q\n' "$path" >&2
+            exit 1 ;;
+    esac
+    case "/$path" in
+        */.wrangler/*|*/.ssh/*|*/.aws/*|*/.gnupg/*|*/dist/*|*.dSYM/*)
+            printf 'Blocked private directory or build output: %q\n' "$path" >&2
+            exit 1 ;;
+    esac
+done
+
+scanner="$(git rev-parse --git-common-dir)/ai-bell-tools/gitleaks"
+if [[ ! -x "$scanner" ]]; then
+    echo "Gitleaks is missing. Run ./scripts/install_hooks.sh before committing." >&2
+    exit 1
+fi
+exec "$scanner" git --pre-commit --staged --config .gitleaks.toml \
+    --ignore-gitleaks-allow --no-banner --redact=100 --verbose

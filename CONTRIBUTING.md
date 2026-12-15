@@ -22,6 +22,23 @@ Build requirements
 - Xcode 26.6 or newer
 - Swift Package Manager resolves the pinned Sparkle release on first build.
 
+### Local secret scanning
+
+Run `./scripts/install_hooks.sh` once per clone before committing. The script
+checks the SHA-256 digest of the pinned [Gitleaks](https://github.com/gitleaks/gitleaks)
+download and installs it inside Git's local directory. It sets this repository's
+`core.hooksPath` only. If you already have custom hooks, the installer leaves
+them in place. Call `.githooks/pre-commit` from your own pre-commit hook and
+propagate its exit status.
+
+Run `git hook run pre-commit` to check staged changes manually. The hook blocks
+private files even when added with force, scans staged changes locally, and
+redacts matches. Keep real values in ignored files or your secret store. If
+you staged a private file, use `git restore --staged -- <path>` to keep your
+local copy. Rotate any secrets already shared outside your machine.
+
+### Tests
+
 Run the app from the `AIBell` scheme. Run the tests before opening a pull request.
 
 ```bash
